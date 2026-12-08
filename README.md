@@ -124,6 +124,17 @@ The model achieved its strongest F1-score on **Scratch (90.17%)** and **Missing 
 
 These results establish the independent baseline for future model improvements. The test set will remain untouched during further experimentation.
 
+## Visual Results
+
+- **Training History:**
+The training curves show the learning behaviour of the MobileNetV2 baseline trained with 10% ROI padding.
+
+- **Test Set Evaluation:**
+The confusion matrix and per-class F1-scores provide a closer look at performance on the held-out test set.
+
+- **ROI Padding Comparison:**
+Validation performance comparison between the two ROI extraction configurations.
+
 ## Limitations and Scope
 
 - **Small defect regions:** Some defects occupy very few pixels in the original images. Extracting and resizing these regions can produce blurry inputs or insufficient visual detail.
@@ -135,8 +146,6 @@ These results establish the independent baseline for future model improvements. 
 
 ## Project Status
 
-**Current stage:** MobileNetV2 baseline established, padding configurations compared, and validation error analysis completed.
-
-The next milestone is independent evaluation on the untouched test split, followed by further model development and deployment.
+**Current stage:** MobileNetV2 baseline established, padding configurations compared, validation error analysis completed and independent evaluation on the untouched test split completed.
 
 **Note**: This is an experimental portfolio project intended to demonstrate practical computer vision, deep learning, model evaluation, and deployment skills. It is not a certified industrial inspection system.

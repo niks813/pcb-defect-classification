@@ -32,10 +32,18 @@ data/processed/**
 # Model artifacts
 models/
 
-# Reports generated during experiments
-reports/figures/*
+# Generated reports
 reports/experiments/*
 reports/evaluation/*
+
+# Figures: keep selected visualizations in version control
+reports/figures/*
+!reports/figures/training/
+!reports/figures/evaluation/
+!reports/figures/experiments/
+
+# Ignore temporary files
+*.tmp
 
 # Python packaging
 build/
