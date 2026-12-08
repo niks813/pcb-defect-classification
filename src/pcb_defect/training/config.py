@@ -8,7 +8,19 @@ ROI_DATASET_DIR = PROJECT_ROOT / "data" / "processed" / "roi_dataset"
 
 MODEL_DIR = PROJECT_ROOT / "models" / "mobilenet_v2"
 
-REPORT_DIR = PROJECT_ROOT / "reports" / "experiments" / "mobilenet_v2"
+# Evaluation report paths
+EVALUATION_DIR = PROJECT_ROOT / "reports" / "evaluation" / "mobilenet_v2"
+
+VALIDATION_REPORT_DIR = EVALUATION_DIR / "validation"
+
+TEST_REPORT_DIR = EVALUATION_DIR / "test"
+
+# Experiment paths
+EXPERIMENT_DIR = PROJECT_ROOT / "reports" / "experiments" / "mobilenet_v2"
+
+TRAINING_REPORT_DIR = EXPERIMENT_DIR / "training"
+
+ERROR_ANALYSIS_DIR = EXPERIMENT_DIR / "error_analysis"
 
 
 # Dataset configuration

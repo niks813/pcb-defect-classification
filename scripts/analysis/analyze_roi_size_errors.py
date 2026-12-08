@@ -2,17 +2,18 @@ import pandas as pd
 
 from pcb_defect.training.config import (
     PROJECT_ROOT,
-    REPORT_DIR,
+    VALIDATION_REPORT_DIR,
+    ERROR_ANALYSIS_DIR,
     PADDING,
 )
 from pcb_defect.utils.reporting import write_csv
 
 
-PREDICTIONS_PATH = REPORT_DIR / f"validation_predictions_{PADDING}.csv"
+PREDICTIONS_PATH = VALIDATION_REPORT_DIR / f"validation_predictions_{PADDING}.csv"
 
 MANIFEST_PATH = PROJECT_ROOT / "data" / "processed" / "roi_dataset" / PADDING / "metadata" / "roi_manifest.csv"
 
-OUTPUT_DIR = REPORT_DIR / "error_analysis" / "roi_size"
+OUTPUT_DIR = ERROR_ANALYSIS_DIR / "roi_size"
 
 
 def load_and_merge_data():

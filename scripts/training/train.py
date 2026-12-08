@@ -16,7 +16,7 @@ from pcb_defect.training.config import (
     RANDOM_SEED,
     DEVICE,
     MODEL_DIR,
-    REPORT_DIR,
+    TRAINING_REPORT_DIR,
     EPOCHS,
     LEARNING_RATE,
     WEIGHT_DECAY,
@@ -109,7 +109,7 @@ def train_model():
     set_seed(RANDOM_SEED)
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    TRAINING_REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
     data_loaders, class_names = create_data_loaders()
 
@@ -219,7 +219,7 @@ def train_model():
             print("\nEarly stopping triggered.")
             break
 
-    history_path = REPORT_DIR / f"history_{PADDING}.csv"
+    history_path = TRAINING_REPORT_DIR / f"history_{PADDING}.csv"
 
     pd.DataFrame(history).to_csv( history_path, index=False)
 

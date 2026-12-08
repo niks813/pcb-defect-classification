@@ -2,16 +2,20 @@ from pathlib import Path
 
 import pandas as pd
 
-from pcb_defect.training.config import PADDING, REPORT_DIR
+from pcb_defect.training.config import (
+    PADDING,
+    VALIDATION_REPORT_DIR,
+    ERROR_ANALYSIS_DIR,
+)
 from pcb_defect.utils.reporting import write_csv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-PREDICTIONS_PATH = REPORT_DIR / f"validation_predictions_{PADDING}.csv"
+PREDICTIONS_PATH = VALIDATION_REPORT_DIR / f"validation_predictions_{PADDING}.csv"
 
 MANIFEST_PATH = PROJECT_ROOT / "data" / "processed" / "roi_dataset" / PADDING / "metadata" / "roi_manifest.csv"
 
-OUTPUT_DIR = REPORT_DIR / "error_analysis" / "bbox_size"
+OUTPUT_DIR = ERROR_ANALYSIS_DIR / "bbox_size"
 
 
 def load_data():

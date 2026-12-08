@@ -6,7 +6,7 @@ from torch.utils.data import DataLoader
 from pcb_defect.training.config import (
     ROI_DATASET_DIR,
     MODEL_DIR,
-    REPORT_DIR,
+    VALIDATION_REPORT_DIR,
     PADDING,
     IMAGE_SIZE,
     BATCH_SIZE,
@@ -99,7 +99,7 @@ def save_prediction_report(
 
     prediction_df = pd.DataFrame(prediction_records)
 
-    prediction_path = REPORT_DIR / f"validation_predictions_{PADDING}.csv"
+    prediction_path = VALIDATION_REPORT_DIR / f"validation_predictions_{PADDING}.csv"
 
     prediction_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -111,7 +111,7 @@ def save_prediction_report(
 def save_evaluation_reports(metrics):
     """Save classification report and confusion matrix as CSV files."""
 
-    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    VALIDATION_REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
     # Save per-class precision, recall, and F1-score.
     report_data = {
@@ -122,7 +122,7 @@ def save_evaluation_reports(metrics):
 
     report_df = pd.DataFrame.from_dict(report_data, orient="index")
 
-    report_path = REPORT_DIR / f"classification_report_{PADDING}.csv"
+    report_path = VALIDATION_REPORT_DIR / f"classification_report_{PADDING}.csv"
 
     report_df.to_csv(report_path, index_label="class")
 
@@ -133,7 +133,7 @@ def save_evaluation_reports(metrics):
         columns=CLASS_NAMES,
     )
 
-    confusion_path = REPORT_DIR / f"confusion_matrix_{PADDING}.csv"
+    confusion_path = VALIDATION_REPORT_DIR / f"confusion_matrix_{PADDING}.csv"
 
     confusion_df.to_csv(confusion_path)
 

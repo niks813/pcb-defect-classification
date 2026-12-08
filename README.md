@@ -96,9 +96,7 @@ The initial experiments used a frozen feature extractor and a newly trained clas
 The 25% padding configuration currently provides the stronger validation baseline based on macro-F1.
 The difference is modest, so both configurations are retained for comparison.
 
-**Important:** These are validation results, not final test-set results. The test split has not yet been used for model evaluation.
-
-## Validation Error Analysis
+### Validation Error Analysis
 
 The selected baseline was further investigated using validation predictions, confusion matrices, ROI dimensions, and comparisons between original PCB images and extracted ROIs.
 
@@ -111,6 +109,20 @@ Key observations:
 - Some small ROIs lose useful visual detail when resized to the model's 224 × 224 input dimensions.
 
 These observations highlight the importance of defect visibility, annotation quality, and class-specific characteristics in PCB defect classification. The observed relationships are exploratory and do not establish causation.
+
+### Test Set Evaluation
+
+The selected MobileNetV2 model (padding_25) was evaluated on the held-out test set, which was not used during training or model selection.
+
+| **Metric** | **Test** |
+| :-- | :--  |
+| Accuracy | 74.77% |
+| Macro-F1 | 70.18% |
+| Weighted-F1 | 74.84% |
+
+The model achieved its strongest F1-score on **Scratch (90.17%)** and **Missing Copper (82.91%)**, while **Stain (49.54%)** and **Open (50.00%)** remained challenging.
+
+These results establish the independent baseline for future model improvements. The test set will remain untouched during further experimentation.
 
 ## Limitations and Scope
 

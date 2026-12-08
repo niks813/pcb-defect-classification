@@ -1,5 +1,3 @@
-from xml.parsers.expat import model
-
 import torch
 
 

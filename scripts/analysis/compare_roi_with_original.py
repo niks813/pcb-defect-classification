@@ -8,7 +8,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from pcb_defect.training.config import (
     PROJECT_ROOT,
-    REPORT_DIR,
+    VALIDATION_REPORT_DIR,
+    ERROR_ANALYSIS_DIR,
     PADDING,
 )
 
@@ -16,13 +17,13 @@ from pcb_defect.training.config import (
 ARCHIVE_PATH = PROJECT_ROOT / "data" / "raw" / "PCB-IND_v4.zip"
 
 # Validation prediction report
-PREDICTIONS_PATH = REPORT_DIR / f"validation_predictions_{PADDING}.csv"
+PREDICTIONS_PATH = VALIDATION_REPORT_DIR / f"validation_predictions_{PADDING}.csv"
 
 # ROI manifest
 MANIFEST_PATH = PROJECT_ROOT / "data" / "processed" / "roi_dataset" / PADDING / "metadata" / "roi_manifest.csv"
 
 # Output directory
-OUTPUT_DIR = REPORT_DIR / "error_analysis" / "original_comparison"
+OUTPUT_DIR = ERROR_ANALYSIS_DIR / "original_comparison"
 
 # Error patterns to investigate
 TARGET_ERRORS = [
