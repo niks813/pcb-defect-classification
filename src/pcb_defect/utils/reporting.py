@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 
 
-def write_csv(rows, output_path):
+def write_csv(rows, output_path,columns=None):
     """
     Save a list of records as a CSV report.
 
@@ -14,4 +14,4 @@ def write_csv(rows, output_path):
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    pd.DataFrame(rows).to_csv(output_path, index=False)
+    pd.DataFrame(rows, columns=columns).to_csv(output_path, index=False)

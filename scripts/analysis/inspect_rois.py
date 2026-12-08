@@ -1,5 +1,4 @@
 import json
-import math
 import statistics
 import zipfile
 from collections import defaultdict
@@ -13,12 +12,13 @@ from pcb_defect.data.archive import (
     find_image_path,
 )
 from pcb_defect.data.annotations import detect_split
+from pcb_defect.data.roi import calculate_padded_bbox
 from pcb_defect.utils.reporting import write_csv
 
 
 # PATHS AND CONFIGURATION
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 ARCHIVE_PATH = PROJECT_ROOT / "data" / "raw" / "PCB-IND_v4.zip"
 
@@ -34,43 +34,6 @@ PREVIEW_SPLIT = "train"
 
 
 # ROI PROCESSING
-
-def calculate_padded_bbox(
-    bbox,
-    image_width,
-    image_height,
-    padding_ratio=0.25,
-):
-    x, y, width, height = bbox
-
-    pad_x = width * padding_ratio
-    pad_y = height * padding_ratio
-
-    # Original bounding box boundaries.
-    tight_x1 = max(0, math.floor(x))
-    tight_y1 = max(0, math.floor(y))
-    tight_x2 = min(image_width, math.ceil(x + width))
-    tight_y2 = min(image_height, math.ceil(y + height))
-
-    # Expanded boundaries.
-    x1 = max(0, math.floor(x - pad_x))
-    y1 = max(0, math.floor(y - pad_y))
-    x2 = min(image_width, math.ceil(x + width + pad_x))
-    y2 = min(image_height, math.ceil(y + height + pad_y))
-
-    # Guarantee that the padded crop contains the tight crop.
-    x1 = min(x1, tight_x1)
-    y1 = min(y1, tight_y1)
-    x2 = max(x2, tight_x2)
-    y2 = max(y2, tight_y2)
-
-    # Ensure valid image coordinates.
-    x1 = max(0, min(x1, image_width - 1))
-    y1 = max(0, min(y1, image_height - 1))
-    x2 = max(x1 + 1, min(x2, image_width))
-    y2 = max(y1 + 1, min(y2, image_height))
-
-    return (x1, y1, x2, y2)
 
 
 def resize_for_preview(crop, max_size=(300, 350)):

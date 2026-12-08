@@ -18,7 +18,7 @@ from pcb_defect.utils.reporting import write_csv
 
 # Project paths
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 ARCHIVE_PATH = PROJECT_ROOT / "data" / "raw" / "PCB-IND_v4.zip"
 
