@@ -1,4 +1,3 @@
-import pandas as pd
 import torch
 
 from torch.utils.data import DataLoader
@@ -17,6 +16,7 @@ from pcb_defect.training.config import (
 from pcb_defect.training.dataset import create_datasets
 from pcb_defect.models.mobilenet import create_mobilenet_v2
 from pcb_defect.training.metrics import calculate_metrics
+from pcb_defect.utils.reporting import write_csv
 
 
 def load_best_model():
@@ -31,6 +31,9 @@ def load_best_model():
         checkpoint_path,
         map_location=DEVICE,
     )
+
+    if checkpoint.get("class_names") != CLASS_NAMES:
+        raise ValueError("Checkpoint class mapping mismatch.")
 
     model = create_mobilenet_v2(
         num_classes=len(CLASS_NAMES),
@@ -49,7 +52,7 @@ def load_best_model():
         f"{checkpoint['best_macro_f1']:.4f}"
     )
 
-    return model, checkpoint
+    return model
 
 
 def evaluate_model(model, data_loader):
@@ -58,18 +61,16 @@ def evaluate_model(model, data_loader):
     all_predictions = []
     all_labels = []
 
-    with torch.no_grad():
+    model.eval()
 
+    with torch.inference_mode():
         for images, labels in data_loader:
-
             images = images.to(DEVICE)
 
             outputs = model(images)
-
             predictions = outputs.argmax(dim=1)
 
             all_predictions.extend(predictions.cpu().tolist())
-
             all_labels.extend(labels.tolist())
 
     return all_labels, all_predictions
@@ -82,6 +83,13 @@ def save_prediction_report(
 ):
     """Save individual validation predictions as a CSV file."""
 
+    if not (
+        len(validation_dataset.samples)
+        == len(labels)
+        == len(predictions)
+    ):
+        raise ValueError("Prediction count does not match dataset size.")
+
     prediction_records = []
 
     for (image_path, _), actual, predicted in zip(
@@ -89,60 +97,71 @@ def save_prediction_report(
         labels,
         predictions,
     ):
-
         prediction_records.append({
-            "image_path": image_path,
+            "image_path": str(image_path),
             "actual_class": CLASS_NAMES[actual],
             "predicted_class": CLASS_NAMES[predicted],
             "correct": actual == predicted,
         })
 
-    prediction_df = pd.DataFrame(prediction_records)
-
     prediction_path = VALIDATION_REPORT_DIR / f"validation_predictions_{PADDING}.csv"
 
-    prediction_path.parent.mkdir(parents=True, exist_ok=True)
-
-    prediction_df.to_csv(prediction_path, index=False)
+    write_csv(prediction_records, prediction_path)
 
     print(f"Prediction report saved: {prediction_path}")
 
 
-def save_evaluation_reports(metrics):
-    """Save classification report and confusion matrix as CSV files."""
+def save_classification_report(metrics):
+    """Save per-class and aggregate classification metrics."""
 
-    VALIDATION_REPORT_DIR.mkdir(parents=True, exist_ok=True)
-
-    # Save per-class precision, recall, and F1-score.
-    report_data = {
-        name: values
+    report_data = [
+        {"class": name, **values}
         for name, values in metrics["classification_report"].items()
         if isinstance(values, dict)
-    }
-
-    report_df = pd.DataFrame.from_dict(report_data, orient="index")
+    ]
 
     report_path = VALIDATION_REPORT_DIR / f"classification_report_{PADDING}.csv"
 
-    report_df.to_csv(report_path, index_label="class")
+    write_csv(report_data, report_path)
 
-    # Save confusion matrix.
-    confusion_df = pd.DataFrame(
-        metrics["confusion_matrix"],
-        index=CLASS_NAMES,
-        columns=CLASS_NAMES,
-    )
+    print(f"Classification report saved: {report_path}")
+
+
+def save_confusion_matrix(metrics):
+    """Save confusion matrix with actual and predicted class labels."""
+
+    matrix = metrics["confusion_matrix"]
+
+    matrix_records = []
+
+    for class_name, values in zip(CLASS_NAMES, matrix):
+        row = {"actual_class": class_name}
+
+        row.update({
+            predicted_class: int(value)
+            for predicted_class, value in zip(CLASS_NAMES, values)
+        })
+
+        matrix_records.append(row)
 
     confusion_path = VALIDATION_REPORT_DIR / f"confusion_matrix_{PADDING}.csv"
 
-    confusion_df.to_csv(confusion_path)
+    write_csv(matrix_records, confusion_path)
 
-    print(f"\nClassification report saved: {report_path}")
     print(f"Confusion matrix saved: {confusion_path}")
+
+
+def save_evaluation_reports(metrics):
+    """Save classification report and confusion matrix."""
+
+    save_classification_report(metrics)
+    save_confusion_matrix(metrics)
 
 
 def main():
     """Run validation evaluation using the best checkpoint."""
+
+    torch.set_num_threads(4)
 
     datasets_by_split = create_datasets(
         roi_root=ROI_DATASET_DIR,
@@ -162,11 +181,12 @@ def main():
         num_workers=0,
     )
 
-    model, checkpoint = load_best_model()
+    model = load_best_model()
 
-    labels, predictions = evaluate_model(model, data_loader)
-
-    save_prediction_report(validation_dataset, labels, predictions)
+    labels, predictions = evaluate_model(
+        model,
+        data_loader,
+    )
 
     metrics = calculate_metrics(
         labels=labels,
@@ -195,6 +215,14 @@ def main():
         )
 
     save_evaluation_reports(metrics)
+
+    # Individual image predictions are retained only for padding_25.
+    if PADDING == "padding_25":
+        save_prediction_report(
+            validation_dataset,
+            labels,
+            predictions,
+        )
 
 
 if __name__ == "__main__":

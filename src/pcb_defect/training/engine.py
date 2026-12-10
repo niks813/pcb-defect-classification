@@ -17,8 +17,9 @@ def train_one_epoch(
 
     model.train()
 
-    # Keep the frozen feature extractor in evaluation mode.
-    model.features.eval()
+    # Keep frozen feature extractors in evaluation mode.
+    if hasattr(model, "freeze_backbone") and model.freeze_backbone:
+        model.features.eval()
 
     running_loss = 0.0
     correct_predictions = 0
