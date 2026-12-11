@@ -32,14 +32,18 @@ Dataset creators and publication authors should receive appropriate credit in ac
 
 The original dataset is not included in this GitHub repository. Users must obtain it from the official dataset source and follow its licence terms.
 
-## Dataset Processing
+## Dataset Modifications
 
-This project derives defect-region classification images from the original COCO bounding-box annotations.
+This project processes the original PCB-IND dataset by:
 
-The original dataset splits are preserved during preprocessing.
+- Using the original COCO bounding-box annotations.
+- Extracting individual defect-region image crops (ROIs).
+- Creating two ROI padding variants: padding_10 and padding_25.
+- Applying image resizing and normalization during model preprocessing.
 
-Extracted crops and other generated dataset files are treated as derived data and are not committed to this repository.
+The original dataset splits are preserved.
+The raw dataset, generated ROI crops, and model artifacts are not included in this repository.
 
-## Important Notice
+## Disclaimer
 
-This project is an independent educational and portfolio project. It is not an official PCB-IND project and is not affiliated with the dataset authors.
+This is an independent educational and portfolio project. It is not an official PCB-IND project and is not affiliated with or endorsed by the dataset creators.

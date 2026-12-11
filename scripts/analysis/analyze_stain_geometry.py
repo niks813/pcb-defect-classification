@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 
 from pcb_defect.utils.reporting import write_csv
-from pcb_defect.training.config import (
+from pcb_defect.training.mobilenet_v2_config import (
     PADDING,
     VALIDATION_REPORT_DIR,
     ERROR_ANALYSIS_DIR,

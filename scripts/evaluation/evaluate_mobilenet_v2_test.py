@@ -2,7 +2,7 @@ import torch
 
 from torch.utils.data import DataLoader
 
-from pcb_defect.training.config import (
+from pcb_defect.training.mobilenet_v2_config import (
     ROI_DATASET_DIR,
     MODEL_DIR,
     TEST_REPORT_DIR,

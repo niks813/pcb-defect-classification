@@ -2,150 +2,191 @@
 
 ## Overview
 
-The **PCB Defect Classification Assistant** is a computer vision and deep learning project designed to classify defects in printed circuit boards (PCBs).
-The project uses image classification techniques to identify eight categories of PCB defects from candidate defect-region images.
-It explores custom Convolutional Neural Networks (CNNs) and MobileNetV2 transfer learning to evaluate their effectiveness for industrial visual inspection.
+A computer vision and deep learning project for classifying printed circuit board (PCB) defects using image classification and transfer learning.
+The project evaluates custom CNN architectures and MobileNetV2 to classify eight categories of defects from pre-extracted PCB defect regions (ROIs).
+
+**Scope:** This project performs defect-region classification. It does not currently detect or localize defects in complete PCB images.
 
 ## Problem Statement
 
 Printed circuit boards require reliable quality inspection to identify manufacturing defects. Manual inspection can be time-consuming and difficult to scale.
 This project investigates how deep learning can assist inspection workflows by automatically classifying candidate PCB defect regions.
-The current implementation focuses on defect-region classification rather than detecting defects directly from complete PCB images.
 
 ## Project Objectives
 
 - Audit and explore the PCB-IND dataset.
-- Extract defect-region images using COCO bounding-box annotations.
+- Extract defect ROIs using COCO bounding-box annotations.
 - Preserve the dataset's original train, validation, and test splits.
-- Develop a reproducible image preprocessing pipeline.
-- Establish a MobileNetV2 transfer-learning baseline.
-- Develop and evaluate a custom CNN.
-- Explore fine-tuning and model optimization.
-- Compare models using accuracy, macro-F1 and class-wise metrics.
-- Analyze class imbalance and classification errors.
-- Export the selected model to ONNX.
-- Develop a local prediction API using FastAPI.
-- Containerize the application using Docker.
-
-## Defect Categories
-The project covers eight defect categories:
-
-1. Mouse Bite
-2. Missing Copper
-3. Scratch
-4. Spurious Copper
-5. Copper Burr
-6. Stain
-7. Short
-8. Open
+- Build reproducible PyTorch training and evaluation pipelines.
+- Compare custom CNNs and MobileNetV2 transfer learning.
+- Analyze model performance, class imbalance and classification errors.
+- Develop an ONNX inference pipeline and local deployment service.
 
 ## Technology Stack
 
-- **Language:** Python 3.11
-- **Deep Learning:** PyTorch, Torchvision
-- **Data Processing:** NumPy and Pandas
-- **Image Processing:** Pillow
-- **Visualization:** Matplotlib and Seaborn
-- **Machine Learning:** Scikit-learn
-- **Model Interoperability:** ONNX, ONNX Runtime
-- **API:** FastAPI
-- **Containerization:** Docker
-- **Vesrion Control** Git and GitHub
+| **Category** | **Technologies** |
+| :-- | :-- |
+| Language | Python 3.11|
+| Deep Learning | PyTorch, Torchvision |
+|Data Processing | NumPy, Pandas |
+| Image Processing | Pillow |
+| Machine Learning | Scikit-learn |
+| Visualization | Matplotlib and Seaborn |
+| Version Control | Git, GitHub |
+| Planned Deployment |  ONNX, ONNX Runtime, FastAPI, Docker, Kubernetes |
 
 ## Dataset
 
-This project uses the **PCB-IND dataset**.
-The dataset provides PCB images and object annotations in COCO, YOLO and Pascal VOC formats.
+**PCB-IND v4** provides PCB images and defect annotations. This project uses its COCO annotations for ROI extraction.
 
-**COCO** annotations are used as the canonical source for defect-region extraction.
-The original train, validation, and test splits are preserved throughout preprocessing to avoid introducing data leakage.
-
-## Dataset preparation
-
-- Audited the dataset archive and verified image and annotation integrity.
-- Verified all 4,789 annotated-dataset image references could be resolved.
-- Identified 5,931 defect annotations across eight categories.
-- Extracted 5,931 ROI images using the COCO bounding boxes.
-- Generated two ROI configurations using 10% and 25% bounding-box padding.
-- Validated the generated images, class directories, split membership, and ROI manifests.
+- Eight defect categories.
+- 4,789  source images across the original dataset splits.
+- 5,931 annotation counts.
+- Two ROI configurations: 10% and 25% bounding-box padding.
+- Original train, validation and test partitions preserved.
 
 | **Split** | **Images / ROIs** |
 | :-- | --: |
 | Training | 4,746 |
 | Validation | 638 |
-| Testing | 547 |
+| Test | 547 |
 | Total | 5,931 |
 
-The original dataset is not included in this repository. Refer to the dataset attribution document for its source and licensing information.
-Dataset attribution and licence information are documented in [DATASET_ATTRIBUTION.md](DATASET_ATTRIBUTION.md).
+The dataset is not included in this repository. See [Dataset Documentation](./docs/dataset.md) and [Dataset Attribution](DATASET_ATTRIBUTION.md) for details.
 
-## Baseline Experiments
+## Model Experiments and Results
 
-A MobileNetV2 model pretrained on ImageNet was used to establish a transfer-learning baseline.
-The initial experiments used a frozen feature extractor and a newly trained classification layer. Both ROI padding configurations were evaluated using the validation split.
+Six controlled experiments were conducted using validation performance for model comparison and checkpoint selection.
 
-### Validation results
+| **Experiment** | **Best Epoch** | **Accuracy** | **Macro-F1** | **Weighted-F1** |
+| :-- | --: | --- | --- | --- |
+| **MobileNetV2 — Padding 25** | 13 | **80.41%** | **73.66%** | **80.07%** |
+| MobileNetV2 — Padding 10 |16 | 80.09% | 72.56% | 79.70% |
+| MobileNetV2 — LR 0.0005| 10 | 78.68% | 70.12% | 77.71% |
+| CustomCNN — Baseline | 10 | 75.08% | 63.56% | 73.86% |
+| CustomCNN — Dropout 0.3 | 10 | 74.92% | 62.42% | 74.04% |
+| CustomCNN — Weighted Loss | 6 | 71.63% | 62.38% | 71.55% |
 
-| **Metric** | **10% Padding** | **25% Padding** |
-| :-- | --: | --: |
-| Accuracy | 80.09% | 80.41% |
-| Macro-F1 | 72.56% | 73.66% |
-| Weighted-F1 | 79.70% | 80.07% |
-| Best Epoch | 16 | 13 |
+MobileNetV2 with 25% ROI padding achieved the strongest observed validation performance and was selected as the final candidate.
+The reduced learning-rate experiment was limited to 10 epochs due to CPU training time.
 
-The 25% padding configuration currently provides the stronger validation baseline based on macro-F1.
-The difference is modest, so both configurations are retained for comparison.
+### Selected Model — Test Evaluation
 
-### Validation Error Analysis
+The selected MobileNetV2 padding-25 checkpoint was evaluated on the held-out test set.
 
-The selected baseline was further investigated using validation predictions, confusion matrices, ROI dimensions, and comparisons between original PCB images and extracted ROIs.
-
-Key observations:
-
-- The model achieved 513 correct predictions out of 638 validation samples.
-- Stain and spurious copper were the most challenging categories, with validation error rates of 69.23% and 51.22%, respectively.
-- Some defect categories exhibit visually similar characteristics, contributing to classification confusion.
-- Smaller annotated defect regions were associated with higher error rates in several categories, particularly stain, copper burr, and open.
-- Some small ROIs lose useful visual detail when resized to the model's 224 × 224 input dimensions.
-
-These observations highlight the importance of defect visibility, annotation quality, and class-specific characteristics in PCB defect classification. The observed relationships are exploratory and do not establish causation.
-
-### Test Set Evaluation
-
-The selected MobileNetV2 model (padding_25) was evaluated on the held-out test set, which was not used during training or model selection.
-
-| **Metric** | **Test** |
-| :-- | :--  |
+| **Metric** | **Test Result** |
+| :-- | --: |
+| Test samples | 547 |
 | Accuracy | 74.77% |
 | Macro-F1 | 70.18% |
 | Weighted-F1 | 74.84% |
 
-The model achieved its strongest F1-score on **Scratch (90.17%)** and **Missing Copper (82.91%)**, while **Stain (49.54%)** and **Open (50.00%)** remained challenging.
+Best-performing classes by F1-score:
 
-These results establish the independent baseline for future model improvements. The test set will remain untouched during further experimentation.
+- Scratch: 90.17%
+- Missing Copper: 82.91%
 
-## Visual Results
+More challenging classes:
 
-- **Training History:**
-The training curves show the learning behaviour of the MobileNetV2 baseline trained with 10% ROI padding.
+- Stain: 49.54%
+- Open: 50.00%
 
-- **Test Set Evaluation:**
-The confusion matrix and per-class F1-scores provide a closer look at performance on the held-out test set.
+The test set has already been evaluated and is reserved as a reporting reference, not for further model tuning.
 
-- **ROI Padding Comparison:**
-Validation performance comparison between the two ROI extraction configurations.
+## Key Observations
 
-## Limitations and Scope
+- MobileNetV2 outperformed the custom CNN experiments on validation Macro-F1.
+- ROI padding influenced classification performance.
+- Class imbalance and visual similarities between defects affect classification quality.
+- Small defect regions can lose useful visual information when resized to 224 × 224 pixels.
+- Per-class performance varies considerably, making Macro-F1 an important evaluation metric.
 
-- **Small defect regions:** Some defects occupy very few pixels in the original images. Extracting and resizing these regions can produce blurry inputs or insufficient visual detail.
-- **Visual ambiguity:** Some defect categories have similar visual characteristics, making them difficult to distinguish.
-- **Uneven class performance:** The baseline performs substantially better on certain categories than others. Stain and spurious copper remain particularly challenging.
-- **Dataset limitations:** Performance depends on the quality, clarity, and representativeness of the available annotated samples.
-- **Classification scope:** The current implementation classifies pre-extracted defect regions. It does not independently locate defects in a complete PCB image.
-- **Generalization:** Validation performance does not guarantee equivalent performance on unseen industrial PCB images.
+## Project Structure
+```
+pcb-defect-classification/
+├── configs/
+├── data/
+├── docs/
+├── models/
+├── notebooks/
+├── reports/
+├── scripts/
+│   ├── analysis/
+│   ├── data/
+│   ├── training/
+│   ├── evaluation/
+│   └── visualization/
+├── src/
+│   └── pcb_defect/
+├── tests/
+├── DATASET_ATTRIBUTION.md
+├── pyproject.toml
+├── README.md
+└── requirements.txt
+```
+Dataset files, model checkpoints and generated reports are excluded from version control.
 
-## Project Status
+## Setup
 
-**Current stage:** MobileNetV2 baseline established, padding configurations compared, validation error analysis completed and independent evaluation on the untouched test split completed.
+### Requirements
 
-**Note**: This is an experimental portfolio project intended to demonstrate practical computer vision, deep learning, model evaluation, and deployment skills. It is not a certified industrial inspection system.
+- Python 3.11
+- Git
+- Windows, Linux or macOS
+
+### Installation (Windows PowerShell)
+
+1. Clone the repository
+```
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+```
+2. Enter the project directory
+```
+cd pcb-defect-classification
+```
+3. Create a virtual environment
+```
+py -3.11 -m venv .venv
+```
+4. Activate the environment
+```
+.venv\Scripts\Activate.ps1
+```
+5. Upgrade pip
+```
+python -m pip install --upgrade pip
+```
+6. Install project and dependencies
+```
+python -m pip install -e .
+```
+Obtain PCB-IND v4 from its official source and follow the instructions in [Dataset Documentation](/docs/dataset.md) to prepare the local dataset.
+
+## Documentation
+
+- [System Architecture](/docs/architecture.md) — project pipeline, components and architecture.
+- [Dataset Documentation](/docs/dataset.md) — dataset structure, annotations, splits and preprocessing.
+- [Model Card](/docs/model_card.md) — selected model, evaluation results, intended use and limitations.
+- [Dataset Attribution and Licence](/DATASET_ATTRIBUTION.md) — dataset provenance and licensing.
+
+## Project Status and Roadmap
+
+### Completed
+
+- Dataset audit and validation.
+- ROI extraction with two padding configurations.
+- MobileNetV2 and CustomCNN experiments.
+- Validation comparison and error analysis.
+- Selected model test evaluation.
+
+### Planned
+
+- Reusable inference module.
+- ONNX export and inference consistency validation.
+- FastAPI prediction service.
+- Docker containerization.
+- Local Kubernetes deployment.
+
+## Limitations
+
+This is an experimental portfolio project, not a certified industrial inspection system. Its performance has been evaluated on PCB-IND v4 and may not generalize to other manufacturing environments. Predictions require appropriate human oversight before operational use.

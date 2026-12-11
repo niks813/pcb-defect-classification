@@ -6,7 +6,7 @@ import pandas as pd
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-from pcb_defect.training.config import (
+from pcb_defect.training.mobilenet_v2_config import (
     PROJECT_ROOT,
     VALIDATION_REPORT_DIR,
     ERROR_ANALYSIS_DIR,
