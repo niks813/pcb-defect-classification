@@ -1,4 +1,4 @@
-from pcb_defect.training import config as baseline
+from pcb_defect.training import mobilenet_v2_config as baseline
 
 
 # Project paths

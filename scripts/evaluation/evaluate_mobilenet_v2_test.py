@@ -1,4 +1,5 @@
 import torch
+from pathlib import Path
 
 from torch.utils.data import DataLoader
 
@@ -7,6 +8,7 @@ from pcb_defect.training.mobilenet_v2_config import (
     MODEL_DIR,
     TEST_REPORT_DIR,
     PADDING,
+    NUM_THREADS,
     IMAGE_SIZE,
     BATCH_SIZE,
     DEVICE,
@@ -96,7 +98,7 @@ def save_prediction_report(
         predictions,
     ):
         prediction_records.append({
-            "image_path": str(image_path),
+            "image_path": Path(image_path).name,
             "actual_class": CLASS_NAMES[actual],
             "predicted_class": CLASS_NAMES[predicted],
             "correct": actual == predicted,
@@ -160,7 +162,7 @@ def save_evaluation_reports(metrics):
 def main():
     """Run independent test evaluation using the selected checkpoint."""
 
-    torch.set_num_threads(4)
+    torch.set_num_threads(NUM_THREADS)
 
     datasets_by_split = create_datasets(
         roi_root=ROI_DATASET_DIR,
@@ -189,6 +191,8 @@ def main():
     print(f"Classes: {CLASS_NAMES}")
 
     model = load_best_model()
+
+    TEST_REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
     labels, predictions = evaluate_model(
         model,

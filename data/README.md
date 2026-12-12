@@ -11,4 +11,4 @@ This directory stores the dataset and its processed versions.
 
 Raw and generated dataset files are excluded from Git.
 
-Refer to `../DATASET_ATTRIBUTION.md` for dataset source, attribution and licence information.
+Refer to [DATASET_ATTRIBUTION](/DATASET_ATTRIBUTION.md) for dataset source, attribution and licence information.

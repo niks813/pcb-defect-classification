@@ -1,6 +1,7 @@
 import pandas as pd
 import torch
 import torch.nn as nn
+from pathlib import Path
 
 from torch.utils.data import DataLoader
 
@@ -78,7 +79,7 @@ def save_prediction_report(dataset, labels, predictions, class_names, output_pat
         predictions,
     ):
         rows.append({
-            "image_path": str(image_path),
+            "image_path": Path(image_path).name,
             "actual_class": class_names[actual],
             "predicted_class": class_names[predicted],
             "correct": actual == predicted,
@@ -179,6 +180,7 @@ def main():
     )
 
     output_dir = config.TEST_REPORT_DIR
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     save_prediction_report(
         dataset=test_dataset,

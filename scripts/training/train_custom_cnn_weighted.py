@@ -1,7 +1,6 @@
 import random
 
 import numpy as np
-import pandas as pd
 import torch
 import torch.nn as nn
 
@@ -14,6 +13,7 @@ from pcb_defect.training.engine import (
     validate_one_epoch,
 )
 from pcb_defect.training.metrics import calculate_metrics
+from pcb_defect.utils.reporting import write_csv
 from pcb_defect.training import custom_cnn_weighted_config as config
 
 
@@ -77,7 +77,7 @@ def train_model():
 
     checkpoint_path = config.MODEL_DIR / f"best_custom_cnn_weighted_{config.PADDING}.pth"
 
-    history_path = config.TRAINING_REPORT_DIR / f"history_{config.PADDING}.csv"
+    history_path = config.TRAINING_REPORT_DIR / f"history_custom_cnn_weighted_{config.PADDING}.csv"
 
     # Load datasets.
     datasets_by_split = create_datasets(
@@ -216,7 +216,7 @@ def train_model():
         })
 
         # Save history after every completed epoch.
-        pd.DataFrame(history).to_csv(history_path, index=False)
+        write_csv(history, history_path)
 
         # Save the best checkpoint based on validation Macro-F1.
         if validation_macro_f1 > best_macro_f1:

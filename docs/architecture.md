@@ -6,10 +6,10 @@ The **PCB Defect Classification Assistant** is an image-classification
 project for classifying pre-extracted printed circuit board (PCB) defect
 regions of interest (ROIs).
 
-The current implementation focuses on dataset preparation, ROI
-generation, model training, validation, and evaluation. The selected
-model is MobileNetV2 with a frozen ImageNet-pretrained feature extractor
-and a task-specific classifier.
+The implementation covers dataset preparation, ROI generation, model
+training, validation, evaluation, model export, inference, and local API
+deployment. The selected model is MobileNetV2 with a frozen
+ImageNet-pretrained feature extractor and a task-specific classifier.
 
 This project classifies an ROI that has already been extracted. It does
 **not** currently detect or localize defects in a complete PCB image.
@@ -111,30 +111,70 @@ limitations.
 | `src/pcb_defect/data/` | Dataset and preprocessing components |
 | `src/pcb_defect/models/` | Model architecture definitions |
 | `src/pcb_defect/training/` | Training configuration, engine, and metrics |
-| `src/pcb_defect/utils/` | Shared utilities such as report writing |
+| `src/pcb_defect/inference/` | Model loading and prediction logic |
+| `src/pcb_defect/api/` | FastAPI application and endpoints |
+| `src/pcb_defect/utils/` | Shared utility of report writing |
 | `scripts/data/` | Dataset audit and ROI preparation entry points |
 | `scripts/training/` | Reproducible training entry points |
 | `scripts/evaluation/` | Validation and test evaluation entry points |
+| `scripts/deployment/` | Model export and deployment utilities |
 | `reports/` | Locally generated experiment and evaluation outputs |
-| `models/` | Locally saved model checkpoints |
+| `models/` | Locally saved model checkpoints and exported models |
 
-Dataset files, checkpoints, and generated reports are excluded from
-version control according to the repository's ignore rules.
+## Inference and deployment architecture
 
-## Planned inference and deployment components
+The selected MobileNetV2 checkpoint is used for local inference through two supported backends:
 
-The following are roadmap items, not claims about the current
-implementation:
+- PyTorch checkpoint inference.
+- ONNX Runtime inference.
 
-1.  A reusable inference module for loading the selected checkpoint and
-    preprocessing an ROI.
-2.  ONNX export and numerical/prediction consistency checks against
-    PyTorch.
-3.  A FastAPI service for submitting an ROI and returning the predicted
-    class and scores.
-4.  A Docker image for local execution.
-5.  Local Kubernetes deployment and service verification.
+The inference module handles model loading, image preprocessing,
+prediction, and class-score generation.
 
-The inference service will accept an already cropped ROI. Full-image
-defect detection is outside the current scope unless a detection stage
-is added in a future version.
+### ONNX export
+
+The selected PyTorch checkpoint is exported to ONNX format.
+
+Numerical and prediction consistency checks are performed between PyTorch and ONNX Runtime to verify the exported model.
+
+### FastAPI service
+
+A FastAPI application exposes the following endpoints:
+
+| Endpoint | Method | Responsibility |
+| :-- | :-- | :-- |
+| `/health` | GET | Reports API and model availability |
+| `/predict` | POST | Accepts an ROI image and returns classification results |
+
+The prediction response includes the predicted class, confidence score,
+and scores for all eight defect classes. These scores are not calibrated
+probabilities.
+
+### Docker deployment
+
+The API is packaged into a Docker image using CPU-only PyTorch and ONNX Runtime dependencies.
+
+The Docker image requires the selected model checkpoint and ONNX
+artifacts:
+
+- `best_padding_25.pth`
+- `best_padding_25.onnx`
+- `best_padding_25.onnx.data`
+
+The container serves the API locally on port 8000.
+
+- Swagger UI: `/docs`
+- Health check: `/health`
+- Prediction: `/predict`
+
+These artifacts are excluded from version control and must be present
+locally under `models/mobilenet_v2/` when building the Docker image.
+
+### Scope and limitations
+
+The inference service accepts an already extracted PCB defect ROI.
+
+It does not perform defect detection or localization on complete PCB images. Supporting full-image inference would require an additional detection or localization stage.
+
+The current API is designed for single-ROI classification requests and
+does not include batch processing or an upstream ROI extraction service

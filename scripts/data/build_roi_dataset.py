@@ -258,7 +258,7 @@ def process_annotation(
             )
         )
 
-        save_roi_crop( crop=crop_data["image"], output_path=crop_path)
+        save_roi_crop(crop=crop_data["image"], output_path=crop_path)
 
         manifest_records.append(
             create_manifest_record(

@@ -12,6 +12,19 @@ IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 
 
+def create_evaluation_transform(image_size=IMAGE_SIZE):
+    """Create deterministic preprocessing for validation, testing and inference."""
+
+    return transforms.Compose([
+        transforms.Resize((image_size, image_size)),
+        transforms.ToTensor(),
+        transforms.Normalize(
+            mean=IMAGENET_MEAN,
+            std=IMAGENET_STD,
+        ),
+    ])
+
+
 def create_datasets(
     roi_root,
     padding="padding_10",
@@ -53,14 +66,7 @@ def create_datasets(
     ])
 
     # Validation and test images remain unchanged.
-    evaluation_transform = transforms.Compose([
-        transforms.Resize((image_size, image_size)),
-        transforms.ToTensor(),
-        transforms.Normalize(
-            mean=IMAGENET_MEAN,
-            std=IMAGENET_STD,
-        ),
-    ])
+    evaluation_transform = create_evaluation_transform(image_size)
 
     datasets_by_split = {
         "train": datasets.ImageFolder(

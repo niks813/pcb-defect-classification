@@ -19,8 +19,40 @@ OUTPUT_DIR = ERROR_ANALYSIS_DIR / "roi_size"
 def load_and_merge_data():
     """Match validation predictions with their ROI dimensions."""
 
+    for path in (PREDICTIONS_PATH, MANIFEST_PATH):
+        if not path.exists():
+            raise FileNotFoundError(f"Required input file not found: {path}")
+
     predictions = pd.read_csv(PREDICTIONS_PATH)
     manifest = pd.read_csv(MANIFEST_PATH)
+
+    required_prediction_columns = {
+        "image_path",
+        "actual_class",
+        "predicted_class",
+        "correct",
+    }
+
+    required_manifest_columns = {
+        "image_id",
+        "annotation_id",
+        "split",
+        "category",
+        "crop_path",
+        "crop_width",
+        "crop_height",
+        "bbox_width",
+        "bbox_height",
+    }
+
+    missing_predictions = required_prediction_columns - set(predictions.columns)
+    missing_manifest = required_manifest_columns - set(manifest.columns)
+
+    if missing_predictions:
+        raise ValueError(f"Missing prediction columns: {sorted(missing_predictions)}")
+
+    if missing_manifest:
+        raise ValueError(f"Missing manifest columns: {sorted(missing_manifest)}")
 
     # Extract image and annotation IDs from prediction filenames.
     filenames = (
@@ -42,9 +74,21 @@ def load_and_merge_data():
     predictions["image_id"] = ids[0].astype(int)
     predictions["annotation_id"] = ids[1].astype(int)
 
+    # Ensure the prediction records are unique.
+    if predictions.duplicated(
+        subset=["image_id", "annotation_id"]
+    ).any():
+        raise ValueError("Duplicate image/annotation IDs in predictions.")
+
+    # Select only the official validation records.
     validation_manifest = manifest[manifest["split"] == "validation"].copy()
 
-    # Match using both IDs, not filenames alone.
+    if validation_manifest.duplicated(
+        subset=["image_id", "annotation_id"]
+    ).any():
+        raise ValueError("Duplicate image/annotation IDs in validation manifest.")
+
+    # Match using both IDs.
     merged = predictions.merge(
         validation_manifest,
         on=["image_id", "annotation_id"],
@@ -61,20 +105,25 @@ def load_and_merge_data():
             "matched with the ROI manifest."
         )
 
-    # Check that the prediction and manifest labels agree.
+    merged = merged.drop(columns="_merge")
+
+    # Verify actual prediction labels against manifest labels.
     label_mismatches = merged[merged["actual_class"] != merged["category"]]
 
     if not label_mismatches.empty:
-        raise ValueError("Actual prediction labels do not match manifest labels.")
+        raise ValueError(
+            f"{len(label_mismatches)} prediction labels "
+            "do not match manifest categories."
+        )
 
-    merged = merged.drop(columns="_merge")
+    # Calculate original bounding-box and final crop measurements.
+    merged["bbox_area"] = (merged["bbox_width"] * merged["bbox_height"])
 
-    # Calculate ROI measurements.
     merged["crop_area"] = (merged["crop_width"] * merged["crop_height"])
 
-    merged["min_crop_side"] = merged[["crop_width", "crop_height"]].min(axis=1)
+    merged["min_bbox_side"] = merged[["bbox_width", "bbox_height"]].min(axis=1)
 
-    merged["bbox_area"] = (merged["bbox_width"] * merged["bbox_height"])
+    merged["min_crop_side"] = merged[["crop_width", "crop_height"]].min(axis=1)
 
     return merged
 
@@ -86,12 +135,14 @@ def create_overall_summary(data):
         data.groupby("correct")
         .agg(
             samples=("correct", "size"),
-            mean_width=("crop_width", "mean"),
-            median_width=("crop_width", "median"),
-            mean_height=("crop_height", "mean"),
-            median_height=("crop_height", "median"),
-            median_area=("crop_area", "median"),
-            median_min_side=("min_crop_side", "median"),
+            median_bbox_width=("bbox_width", "median"),
+            median_bbox_height=("bbox_height", "median"),
+            median_bbox_area=("bbox_area", "median"),
+            median_crop_width=("crop_width", "median"),
+            median_crop_height=("crop_height", "median"),
+            median_crop_area=("crop_area", "median"),
+            median_min_bbox_side=("min_bbox_side", "median"),
+            median_min_crop_side=("min_crop_side", "median"),
         )
         .reset_index()
     )
@@ -105,7 +156,7 @@ def create_overall_summary(data):
 
 
 def create_class_summary(data):
-    """Compare ROI dimensions and error rates within each class."""
+    """Calculate error rates and ROI dimensions for each actual class."""
 
     summary = (
         data.groupby("actual_class")
@@ -113,10 +164,13 @@ def create_class_summary(data):
             samples=("correct", "size"),
             errors=("correct", lambda values: (~values).sum()),
             error_rate=("correct", lambda values: (~values).mean()),
-            median_width=("crop_width", "median"),
-            median_height=("crop_height", "median"),
-            median_area=("crop_area", "median"),
-            median_min_side=("min_crop_side", "median"),
+            median_bbox_width=("bbox_width", "median"),
+            median_bbox_height=("bbox_height", "median"),
+            median_bbox_area=("bbox_area", "median"),
+            median_crop_width=("crop_width", "median"),
+            median_crop_height=("crop_height", "median"),
+            median_crop_area=("crop_area", "median"),
+            median_min_crop_side=("min_crop_side", "median"),
         )
         .reset_index()
     )
@@ -127,18 +181,21 @@ def create_class_summary(data):
 
 
 def create_class_size_comparison(data):
-    """Compare ROI dimensions between correct and incorrect predictions
-    separately within each actual class.
+    """Compare original bounding boxes and padded crops by class
+    for correct and incorrect predictions.
     """
 
     summary = (
         data.groupby(["actual_class", "correct"])
         .agg(
             samples=("correct", "size"),
-            median_width=("crop_width", "median"),
-            median_height=("crop_height", "median"),
-            median_area=("crop_area", "median"),
-            median_min_side=("min_crop_side", "median"),
+            median_bbox_width=("bbox_width", "median"),
+            median_bbox_height=("bbox_height", "median"),
+            median_bbox_area=("bbox_area", "median"),
+            median_crop_width=("crop_width", "median"),
+            median_crop_height=("crop_height", "median"),
+            median_crop_area=("crop_area", "median"),
+            median_min_crop_side=("min_crop_side", "median"),
         )
         .reset_index()
     )
@@ -151,14 +208,74 @@ def create_class_size_comparison(data):
     return summary.drop(columns="correct")
 
 
-def save_reports(data, overall, class_summary, class_size):
-    """Save detailed measurements and summary reports."""
+def create_bbox_size_comparison(data):
+    """Create a wide per-class comparison of correct and incorrect
+    bounding-box and crop dimensions, retaining the previous report format.
+    """
+
+    summary = (
+        data.groupby(["actual_class", "correct"])
+        .agg(
+            samples=("bbox_area", "size"),
+            median_bbox_width=("bbox_width", "median"),
+            median_bbox_height=("bbox_height", "median"),
+            median_bbox_area=("bbox_area", "median"),
+            median_crop_area=("crop_area", "median"),
+        )
+        .reset_index()
+    )
+
+    comparison = summary.pivot(
+        index="actual_class",
+        columns="correct",
+        values=[
+            "samples",
+            "median_bbox_width",
+            "median_bbox_height",
+            "median_bbox_area",
+            "median_crop_area",
+        ],
+    )
+
+    comparison.columns = [
+        f"{metric}_{'correct' if correct else 'incorrect'}"
+        for metric, correct in comparison.columns
+    ]
+
+    comparison = comparison.reset_index()
+
+    errors = (
+        data.groupby("actual_class")
+        .agg(
+            total_samples=("correct", "size"),
+            errors=("correct", lambda values: (~values).sum()),
+        )
+        .reset_index()
+    )
+
+    errors["error_rate_percent"] = (errors["errors"] / errors["total_samples"] * 100).round(2)
+
+    comparison = comparison.merge(
+        errors,
+        on="actual_class",
+        validate="one_to_one",
+    )
+
+    return comparison
+
+
+def save_reports(data, overall, class_summary, class_size, bbox_comparison):
+    """Save all detailed measurements and summary reports."""
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     reports = {
         "validation_roi_measurements.csv": data,
         "overall_roi_size_comparison.csv": overall,
         "class_roi_error_summary.csv": class_summary,
         "class_correct_vs_error_roi_size.csv": class_size,
+        "validation_bbox_measurements.csv": data,
+        "bbox_size_error_comparison.csv": bbox_comparison,
     }
 
     for filename, dataframe in reports.items():
@@ -170,13 +287,16 @@ def save_reports(data, overall, class_summary, class_size):
 
 
 def main():
+    """Run combined validation ROI and bounding-box error analysis."""
+
     data = load_and_merge_data()
 
     overall = create_overall_summary(data)
     class_summary = create_class_summary(data)
     class_size = create_class_size_comparison(data)
+    bbox_comparison = create_bbox_size_comparison(data)
 
-    print("\nVALIDATION ROI SIZE ANALYSIS")
+    print("\nVALIDATION ROI AND BOUNDING-BOX SIZE ANALYSIS")
     print(f"Padding: {PADDING}")
     print(f"Total validation samples: {len(data)}")
     print(f"Correct predictions: {data['correct'].sum()}")
@@ -191,7 +311,18 @@ def main():
     print("\nCORRECT VS INCORRECT ROI SIZE BY CLASS")
     print(class_size.round(2).to_string(index=False))
 
-    save_reports(data, overall, class_summary, class_size)
+    print("\nBOUNDING-BOX SIZE COMPARISON BY CLASS")
+    print(bbox_comparison.round(2).to_string(index=False))
+
+    save_reports(
+        data,
+        overall,
+        class_summary,
+        class_size,
+        bbox_comparison,
+    )
+
+    print("\nROI ERROR ANALYSIS COMPLETED.")
 
 
 if __name__ == "__main__":

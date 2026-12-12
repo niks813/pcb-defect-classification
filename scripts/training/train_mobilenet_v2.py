@@ -1,6 +1,4 @@
 import random
-
-import pandas as pd
 import numpy as np
 import torch
 import torch.nn as nn
@@ -30,6 +28,7 @@ from pcb_defect.training.engine import (
     validate_one_epoch,
 )
 from pcb_defect.training.metrics import calculate_metrics
+from pcb_defect.utils.reporting import write_csv
 
 
 def set_seed(seed):
@@ -41,7 +40,7 @@ def set_seed(seed):
 
 
 def create_data_loaders():
-    """Create DataLoaders for all three dataset splits."""
+    """Create training and validation DataLoaders."""
 
     datasets_by_split = create_datasets(
         roi_root=ROI_DATASET_DIR,
@@ -67,13 +66,6 @@ def create_data_loaders():
             shuffle=False,
             num_workers=0,
         ),
-
-        "test": DataLoader(
-            datasets_by_split["test"],
-            batch_size=BATCH_SIZE,
-            shuffle=False,
-            num_workers=0,
-        ),
     }
 
     return data_loaders, datasets_by_split["train"].classes
@@ -83,7 +75,7 @@ def initialize_model():
     """Initialize MobileNetV2 and its optimizer."""
 
     model = create_mobilenet_v2(
-        num_classes=8,
+        num_classes=len(CLASS_NAMES),
         pretrained=True,
     )
 
@@ -221,7 +213,7 @@ def train_model():
 
     history_path = TRAINING_REPORT_DIR / f"history_{PADDING}.csv"
 
-    pd.DataFrame(history).to_csv( history_path, index=False)
+    write_csv(history, history_path)
 
     print(f"\nTraining history saved: {history_path}")
     print(f"Best validation Macro-F1: {best_macro_f1:.4f}")

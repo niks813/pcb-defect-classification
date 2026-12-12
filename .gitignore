@@ -30,7 +30,7 @@ data/processed/**
 !data/processed/.gitkeep
 
 # Model artifacts
-models/
+/models/
 
 # Generated reports
 reports/experiments/*
@@ -40,10 +40,10 @@ reports/evaluation/*
 reports/figures/*
 !reports/figures/training/
 !reports/figures/evaluation/
-!reports/figures/experiments/
 
 # Ignore temporary files
 *.tmp
+*.log
 
 # Python packaging
 build/
@@ -54,6 +54,8 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+.ruff_cache/
+.mypy_cache/
 
 # OS files
 .DS_Store

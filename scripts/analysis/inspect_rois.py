@@ -145,6 +145,8 @@ def create_class_summary(records):
     summary_rows = []
 
     for category, items in sorted(grouped_records.items()):
+        if not items:
+            continue
         widths = [item["bbox_width"] for item in items]
         heights = [item["bbox_height"] for item in items]
         areas = [item["roi_area"] for item in items]

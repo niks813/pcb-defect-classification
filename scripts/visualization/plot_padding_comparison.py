@@ -14,7 +14,7 @@ REPORT_PATHS = {
     "Padding 25%": REPORT_DIR / "classification_report_padding_25.csv",
 }
 
-OUTPUT_DIR = PROJECT_ROOT / "reports" / "figures" / "experiments"
+OUTPUT_DIR = PROJECT_ROOT / "reports" / "figures" / "evaluation"
 OUTPUT_PATH = OUTPUT_DIR / "padding_comparison.png"
 
 

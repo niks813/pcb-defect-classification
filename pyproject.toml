@@ -7,6 +7,32 @@ name = "pcb-defect-classification"
 version = "0.1.0"
 description = "PCB defect classification using deep learning and computer vision"
 requires-python = ">=3.11"
+dependencies = [
+    "torch",
+    "torchvision",
+    "numpy",
+    "Pillow",
+    "onnxruntime",
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pandas",
+    "PyYAML",
+    "tqdm",
+    "scikit-learn",
+    "matplotlib",
+    "seaborn",
+    "jupyter",
+    "ipykernel",
+    "pytest",
+    "onnx",
+    "onnxscript",
+    "httpx2",
+]
 
 [tool.setuptools]
 package-dir = {"" = "src"}

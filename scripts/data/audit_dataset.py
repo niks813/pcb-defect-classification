@@ -8,11 +8,17 @@ from collections import Counter, defaultdict
 from io import BytesIO
 from pathlib import Path
 
-import pandas as pd
 from PIL import Image
 
-from pcb_defect.data.archive import build_image_index, find_image_path
-from pcb_defect.data.annotations import detect_split, get_batch_side_group
+from pcb_defect.data.archive import (
+    IMAGE_EXTENSIONS,
+    build_image_index,
+    find_image_path,
+)
+from pcb_defect.data.annotations import (
+    detect_split,
+    get_batch_side_group
+)
 from pcb_defect.utils.reporting import write_csv
 
 
@@ -25,10 +31,6 @@ ARCHIVE_PATH = PROJECT_ROOT / "data" / "raw" / "PCB-IND_v4.zip"
 REPORT_DIR = PROJECT_ROOT / "reports" / "experiments" / "dataset_audit"
 
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
-
-IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
-
-SPLIT_PATTERN = re.compile(r"train|validation|valid|val|test", re.IGNORECASE)
 
 
 # Dataset audit

@@ -110,8 +110,6 @@ def load_comparison_examples():
 def load_original_image(archive, source_image):
     """Read the original COCO image directly from the ZIP archive."""
 
-    filename = Path(source_image).name
-
     archive_path = f"COCO/{source_image.replace(chr(92), '/').lstrip('/')}"
 
     try:
@@ -277,8 +275,6 @@ def create_comparison_sheet(examples):
         (columns * CELL_WIDTH, rows * CELL_HEIGHT),
         "white",
     )
-
-    font = ImageFont.load_default()
 
     with ZipFile(ARCHIVE_PATH, "r") as archive:
 

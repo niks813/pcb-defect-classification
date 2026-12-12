@@ -219,6 +219,7 @@ def evaluate_experiment(
     )
 
     output_dir = config.VALIDATION_REPORT_DIR
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     save_prediction_report(
         validation_dataset=validation_dataset,
@@ -336,6 +337,7 @@ def main():
     # Save combined experiment comparison.
     comparison_path = (reference_config.EVALUATION_DIR / "validation_experiment_comparison.csv")
 
+    comparison_path.parent.mkdir(parents=True, exist_ok=True)
     write_csv(summaries, comparison_path)
 
     print("\n" + "=" * 65)

@@ -114,9 +114,10 @@ selection.
 5.  **No production validation:** The model has not been validated in a
     real manufacturing line or against operational quality-control
     requirements.
-6.  **No calibrated confidence claim:** Predicted scores should not be
-    interpreted as calibrated probabilities unless a separate
-    calibration study is performed.
+6.  **Uncalibrated prediction scores:** The API returns class scores
+    derived from the model's output. These scores have not undergone
+    probability calibration and should not be interpreted as reliable
+    measures of prediction certainty.
 7.  **Human oversight:** Predictions should be reviewed by qualified
     personnel before any quality-control action.
 
@@ -143,16 +144,12 @@ Model checkpoints and dataset files are excluded from version control.
 Reproduce the environment and data preparation steps using the
 repository's project configuration and scripts.
 
-The project roadmap includes a reusable inference module, ONNX export
-and parity checks, a FastAPI service, Docker packaging, and local
-Kubernetes deployment. These should be documented as implemented only
-after they have been completed and tested.
+The project includes a reusable inference module supporting PyTorch and ONNX Runtime, ONNX export with numerical and prediction consistency checks, and a FastAPI service for image classification.
 
-## Dataset attribution
+The API provides:
 
-Training data: PCB-IND v4.
+- GET /health for service and model status.
+- POST /predict for classifying a pre-extracted defect ROI and returning the predicted class, confidence score, and class scores.
 
-DOI: [10.5281/zenodo.19723114](https://doi.org/10.5281/zenodo.19723114).
-
-License: [Creative Commons Attribution 4.0 International (CC BY
-4.0)](https://creativecommons.org/licenses/by/4.0/).
+The API is packaged in a Docker image and runs locally using CPU inference. Interactive API documentation is available at /docs when the service is running.
+The Docker image requires the selected model checkpoint and ONNX artifacts. These files are excluded from version control and must be available locally when building the image.

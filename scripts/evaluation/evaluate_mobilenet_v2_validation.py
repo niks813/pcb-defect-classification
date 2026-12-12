@@ -1,4 +1,5 @@
 import torch
+from pathlib import Path
 
 from torch.utils.data import DataLoader
 
@@ -9,6 +10,7 @@ from pcb_defect.training.mobilenet_v2_config import (
     PADDING,
     IMAGE_SIZE,
     BATCH_SIZE,
+    NUM_THREADS,
     DEVICE,
     CLASS_NAMES,
 )
@@ -84,9 +86,7 @@ def save_prediction_report(
     """Save individual validation predictions as a CSV file."""
 
     if not (
-        len(validation_dataset.samples)
-        == len(labels)
-        == len(predictions)
+        len(validation_dataset.samples) == len(labels) == len(predictions)
     ):
         raise ValueError("Prediction count does not match dataset size.")
 
@@ -98,7 +98,7 @@ def save_prediction_report(
         predictions,
     ):
         prediction_records.append({
-            "image_path": str(image_path),
+            "image_path": Path(image_path).name,
             "actual_class": CLASS_NAMES[actual],
             "predicted_class": CLASS_NAMES[predicted],
             "correct": actual == predicted,
@@ -161,13 +161,15 @@ def save_evaluation_reports(metrics):
 def main():
     """Run validation evaluation using the best checkpoint."""
 
-    torch.set_num_threads(4)
+    torch.set_num_threads(NUM_THREADS)
 
     datasets_by_split = create_datasets(
         roi_root=ROI_DATASET_DIR,
         padding=PADDING,
         image_size=IMAGE_SIZE,
     )
+
+    VALIDATION_REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
     validation_dataset = datasets_by_split["validation"]
 

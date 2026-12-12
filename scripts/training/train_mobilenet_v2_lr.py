@@ -16,6 +16,7 @@ from pcb_defect.training.engine import (
     validate_one_epoch,
 )
 from pcb_defect.training.metrics import calculate_metrics
+from pcb_defect.utils.reporting import write_csv
 
 
 def set_seed(seed):
@@ -114,9 +115,7 @@ def train_model():
     epochs_without_improvement = 0
     history = []
 
-    checkpoint_path = (
-        config.MODEL_DIR / f"best_{config.PADDING}.pth"
-    )
+    checkpoint_path = config.MODEL_DIR / f"best_padding_25_lr_0005.pth"
 
     for epoch in range(config.EPOCHS):
 
@@ -200,9 +199,9 @@ def train_model():
             print("\nEarly stopping triggered.")
             break
 
-    history_path = config.TRAINING_REPORT_DIR / f"history_{config.PADDING}.csv"
+    history_path = config.TRAINING_REPORT_DIR / f"history_padding_25_lr_0005.csv"
 
-    pd.DataFrame(history).to_csv(history_path, index=False)
+    write_csv(history, history_path)
 
     print(f"\nTraining history saved: {history_path}")
     print(f"Best validation Macro-F1: {best_macro_f1:.4f}")

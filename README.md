@@ -4,6 +4,7 @@
 
 A computer vision and deep learning project for classifying printed circuit board (PCB) defects using image classification and transfer learning.
 The project evaluates custom CNN architectures and MobileNetV2 to classify eight categories of defects from pre-extracted PCB defect regions (ROIs).
+The implementation includes reproducible PyTorch training and evaluation pipelines, ONNX model export and inference, a FastAPI prediction service, and Docker-based local deployment.
 
 **Scope:** This project performs defect-region classification. It does not currently detect or localize defects in complete PCB images.
 
@@ -32,8 +33,10 @@ This project investigates how deep learning can assist inspection workflows by a
 | Image Processing | Pillow |
 | Machine Learning | Scikit-learn |
 | Visualization | Matplotlib and Seaborn |
+| Model Export and Inference | ONNX, ONNX Runtime |
+| API Development | FastAPI |
+| Containerization | Docker |
 | Version Control | Git, GitHub |
-| Planned Deployment |  ONNX, ONNX Runtime, FastAPI, Docker, Kubernetes |
 
 ## Dataset
 
@@ -52,7 +55,7 @@ This project investigates how deep learning can assist inspection workflows by a
 | Test | 547 |
 | Total | 5,931 |
 
-The dataset is not included in this repository. See [Dataset Documentation](./docs/dataset.md) and [Dataset Attribution](DATASET_ATTRIBUTION.md) for details.
+The dataset is not included in this repository.
 
 ## Model Experiments and Results
 
@@ -104,25 +107,26 @@ The test set has already been evaluated and is reserved as a reporting reference
 ## Project Structure
 ```
 pcb-defect-classification/
-├── configs/
 ├── data/
 ├── docs/
 ├── models/
-├── notebooks/
 ├── reports/
 ├── scripts/
 │   ├── analysis/
 │   ├── data/
 │   ├── training/
 │   ├── evaluation/
+│   ├── deployment/
 │   └── visualization/
 ├── src/
 │   └── pcb_defect/
+├── train.py
+├── predict.py
 ├── tests/
 ├── DATASET_ATTRIBUTION.md
+├── Dockerfile
 ├── pyproject.toml
-├── README.md
-└── requirements.txt
+└── README.md
 ```
 Dataset files, model checkpoints and generated reports are excluded from version control.
 
@@ -132,13 +136,14 @@ Dataset files, model checkpoints and generated reports are excluded from version
 
 - Python 3.11
 - Git
+- Docker Desktop (optional, for containerized deployment)
 - Windows, Linux or macOS
 
 ### Installation (Windows PowerShell)
 
 1. Clone the repository
 ```
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/niks813/pcb-defect-classification.git
 ```
 2. Enter the project directory
 ```
@@ -158,16 +163,60 @@ python -m pip install --upgrade pip
 ```
 6. Install project and dependencies
 ```
-python -m pip install -e .
+python -m pip install -e ".[dev]"
 ```
-Obtain PCB-IND v4 from its official source and follow the instructions in [Dataset Documentation](/docs/dataset.md) to prepare the local dataset.
+Obtain PCB-IND v4 from its official source and follow the instructions in [Dataset Documentation](./docs/dataset.md) to prepare the local dataset.
+
+### Docker Deployment
+
+Docker provides a containerized way to run the PCB defect classification API without manually configuring the Python environment.
+
+**Prerequisites**
+
+- Docker Desktop installed and running.
+- The trained model artifacts available locally.
+
+**Required model artifacts**
+
+Place the following files in models/mobilenet_v2/:
+```
+best_padding_25.pth
+best_padding_25.onnx
+best_padding_25.onnx.data
+```
+Model artifacts are excluded from Git version control and must be obtained or generated separately.
+
+**Build the Docker image**
+
+From the project root, run:
+```
+docker build -t pcb-defect-api .
+```
+Start the API
+```
+docker run --rm -p 8000:8000 pcb-defect-api
+```
+Access the API
+
+- Swagger UI: http://localhost:8000/docs
+- Health check: http://localhost:8000/health
+
+Use the Swagger UI to upload a pre-extracted PCB defect ROI image
+through the `POST /predict` endpoint and inspect the predicted class,
+confidence score, and scores for all eight defect classes.
+
+The returned scores are not calibrated probabilities.
+
+Press `Ctrl+C` in the terminal to stop the container.
+
+**Note:** The current API classifies pre-extracted PCB defect region-of-interest (ROI) images. It does not perform defect detection or localization on full PCB images.
 
 ## Documentation
 
-- [System Architecture](/docs/architecture.md) — project pipeline, components and architecture.
-- [Dataset Documentation](/docs/dataset.md) — dataset structure, annotations, splits and preprocessing.
-- [Model Card](/docs/model_card.md) — selected model, evaluation results, intended use and limitations.
-- [Dataset Attribution and Licence](/DATASET_ATTRIBUTION.md) — dataset provenance and licensing.
+- [System Architecture](./docs/architecture.md) — project pipeline, components and architecture.
+- [Dataset Documentation](./docs/dataset.md) — dataset structure, annotations, splits and preprocessing.
+- [Model Card](./docs/model_card.md) — selected model, evaluation results, intended use and limitations.
+- [Dataset Attribution and Licence](./DATASET_ATTRIBUTION.md) — dataset provenance and licensing.
 
 ## Project Status and Roadmap
 
@@ -178,14 +227,12 @@ Obtain PCB-IND v4 from its official source and follow the instructions in [Datas
 - MobileNetV2 and CustomCNN experiments.
 - Validation comparison and error analysis.
 - Selected model test evaluation.
-
-### Planned
-
-- Reusable inference module.
+- PyTorch and ONNX inference pipelines.
 - ONNX export and inference consistency validation.
-- FastAPI prediction service.
-- Docker containerization.
-- Local Kubernetes deployment.
+- FastAPI prediction service with health and prediction endpoints.
+- API tests covering health checks, valid images, empty uploads, and invalid images.
+- Docker containerization and local API deployment.
+- Docker image optimization and dependency verification.
 
 ## Limitations
 

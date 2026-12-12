@@ -1,7 +1,6 @@
 import random
 
 import numpy as np
-import pandas as pd
 import torch
 import torch.nn as nn
 
@@ -14,6 +13,7 @@ from pcb_defect.training.engine import (
     validate_one_epoch,
 )
 from pcb_defect.training.metrics import calculate_metrics
+from pcb_defect.utils.reporting import write_csv
 from pcb_defect.training import custom_cnn_config as config
 
 
@@ -25,7 +25,7 @@ def set_seed(seed):
 
 def train_model():
     set_seed(config.RANDOM_SEED)
-    torch.set_num_threads(4)
+    torch.set_num_threads(config.NUM_THREADS)
 
     device = torch.device(config.DEVICE)
 
@@ -35,7 +35,7 @@ def train_model():
 
     checkpoint_path = config.MODEL_DIR / f"best_custom_cnn_{config.PADDING}.pth"
 
-    history_path = config.TRAINING_REPORT_DIR / f"history_{config.PADDING}.csv"
+    history_path = config.TRAINING_REPORT_DIR / f"history_custom_cnn_{config.PADDING}.csv"
 
     # Load datasets
     datasets_by_split = create_datasets(
@@ -56,13 +56,13 @@ def train_model():
     # Create data loaders
     data_loaders = {
         split: DataLoader(
-            dataset,
+            datasets_by_split[split],
             batch_size=config.BATCH_SIZE,
             shuffle=(split == "train"),
             num_workers=0,
             pin_memory=False,
         )
-        for split, dataset in datasets_by_split.items()
+        for split in ("train", "validation")
     }
 
     print("=" * 55)
@@ -78,7 +78,10 @@ def train_model():
     print(f"Validation samples: {len(datasets_by_split['validation'])}")
 
     # Initialize model from scratch
-    model = create_custom_cnn(num_classes=config.NUM_CLASSES).to(device)
+    model = create_custom_cnn(
+        num_classes=config.NUM_CLASSES,
+        dropout=0.0,
+    ).to(device)
 
     total_parameters = sum(parameter.numel() for parameter in model.parameters())
 
@@ -149,7 +152,7 @@ def train_model():
         })
 
         # Save history after every epoch
-        pd.DataFrame(history).to_csv(history_path, index=False)
+        write_csv(history, history_path)
 
         # Save best checkpoint based on validation Macro-F1
         if validation_macro_f1 > best_macro_f1:

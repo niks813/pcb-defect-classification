@@ -32,7 +32,7 @@ py -3.11 -m venv .venv
 Install the project and its dependencies:
 ```
 python -m pip install --upgrade pip
-python -m pip install -e .
+python -m pip install -e ".[dev]"
 ```
 All subsequent commands assume that the virtual environment is active and the working directory is the project root.
 
@@ -64,13 +64,13 @@ reports/experiments/dataset_audit/
 | audit_summary.json | Overall dataset audit summary |
 | class_distribution.csv | Annotation counts by class and split |
 | annotation_validation.csv | Annotation validation issues |
-| image_audit.csv| Image metadata and audit information |
+| image_audit.csv| Image metadata |
 | duplicate_images.csv | Duplicate image records |
-| split_group_overlap.csv |Group overlap between splits |
+| split_group_overlap.csv |Group overlap |
 
 Review the audit summary and validation reports before generating ROI crops.
 
-The completed audit for this project resolved all 4,789 annotated-dataset image references and reported no annotation validation issues or cross-split duplicate groups.
+The completed dataset audit resolved all 4,789 image references across the official splits. It reported no annotation validation issues and no cross-split duplicate groups.
 
 ## 4. Generate ROI crops
 
@@ -148,7 +148,7 @@ SUCCESS: Manifest validation passed.
 SUCCESS: All ROI image files are valid.
 ```
 
-6. Expected dataset structure
+## 6. Expected dataset structure
 
 After successful generation, the processed dataset should have this structure:
 ```
@@ -193,7 +193,7 @@ The original COCO annotation dataset contains:
 | Test | 478 | 547 |
 | **Total** | **4,789** | **5,931** |
 
-The completed ROI generation produced(For both paddings):
+he completed ROI generation produced the following counts for each padding configuration:
 
 | **Split** | **ROI crops** |
 | :-- | --: |
@@ -215,7 +215,7 @@ Counts below are shown as train / validation / test ROI counts.
 | `mouse_bite` | 654 | 99 | 91 |
 | `open` | 101 | 17 | 14 |
 | `scratch` | 280 | 91 | 92 |
-| `short` | 255 | 58 | 47|
+| `short` | 255 | 58 | 47 |
 | `spurious_copper` | 576 | 41 | 43 |
 | `stain` | 493 | 39 | 52 |
 | **Total** | **4,746** | **638** | **547** |
